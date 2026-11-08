@@ -1,11 +1,13 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getChannelConfigs } from "../../../../src/data/channels.ts";
 import { parseICal, extractGuestInfo, detectSource } from "../../../../src/lib/ical.ts";
 import { isSupabaseConfigured, getSupabaseAdmin } from "../../../../src/lib/supabase.ts";
 
 export const maxDuration = 60;
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const configs = await getChannelConfigs();
   const preview: {
     unit: string;

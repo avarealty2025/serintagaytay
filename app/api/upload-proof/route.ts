@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSupabaseConfigured, getSupabaseAdmin } from "../../../src/lib/supabase.ts";
 
 export async function POST(req: NextRequest) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!isSupabaseConfigured) {
     return NextResponse.json({ error: "Storage not configured" }, { status: 500 });
   }

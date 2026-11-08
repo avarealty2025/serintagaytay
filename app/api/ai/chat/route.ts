@@ -34,6 +34,8 @@ Be specific, actionable, and data-driven. When suggesting prices, use Philippine
 }
 
 export async function POST(req: NextRequest) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!ANTHROPIC_KEY) {
     return NextResponse.json(
       { error: "ANTHROPIC_API_KEY not configured. Add it to your environment variables to enable AI features." },

@@ -6,7 +6,9 @@ import { nightsBetween } from "../../../src/lib/dates.ts";
 import { formatPHP } from "../../../src/lib/pricing.ts";
 import { sendEmail, bookingRequestHtml, bookingReceivedHtml } from "../../../src/lib/email.ts";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { bookings, problems } = await getBookings();
   return NextResponse.json({ bookings, problems });
 }

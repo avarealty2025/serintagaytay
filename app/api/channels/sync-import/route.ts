@@ -7,6 +7,8 @@ import type { BookingSource } from "../../../../src/lib/types.ts";
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   const includePast = body.includePast ?? true;
 

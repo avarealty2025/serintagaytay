@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getExpenses, createExpense, updateExpense, deleteExpense, logAudit } from "../../../src/data/db.ts";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const expenses = await getExpenses();
   return NextResponse.json(expenses);
 }
 
 export async function POST(req: NextRequest) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json();
   const { category, amount, date, vendor, notes, unitId } = body;
   if (!category || !amount || !date) {
@@ -19,6 +23,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json();
   const { id, ...data } = body;
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
@@ -30,6 +36,8 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });

@@ -54,6 +54,8 @@ function getDateRange(period: string, dateParam: string) {
 }
 
 export async function GET(req: NextRequest) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const url = new URL(req.url);
   const unitId = url.searchParams.get("unit") || "";
   const period = url.searchParams.get("period") || "monthly";
