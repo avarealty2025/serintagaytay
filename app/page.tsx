@@ -4,8 +4,8 @@ import { Footer } from "./footer.tsx";
 import { Testimonials } from "./testimonials.tsx";
 import { FAQ } from "./_components/faq.tsx";
 import { TAAL_VIEW_CODES } from "../src/data/units.ts";
-import { hasPhotos } from "../src/data/unit-photos.ts";
-import { getUnitCoverWithDb } from "../src/data/unit-photos-server.ts";
+
+import { getUnitCoverWithDb, getAllBestPhotos } from "../src/data/unit-photos-server.ts";
 import { getUnitsFromDb } from "../src/data/units-server.ts";
 import { getBookings, getDbSettings } from "../src/data/db.ts";
 import { isAvailable } from "../src/lib/availability.ts";
@@ -65,7 +65,9 @@ export default async function Home({
     coverMap[u.id] = await getUnitCoverWithDb(u.id);
   }));
 
-  const heroPhotos = [
+  const bestPhotos = await getAllBestPhotos(12);
+
+  const fallbackHeroIds = [
     "1VG31wyETnAhanJlnwjh17HJKssDEyN86",
     "1IRtoZbhiEJiamLMG1fVAhChKoIvpslhj",
     "1x5YXqMzeRkIo8vVEMW0SD4JWjzBeUavv",
@@ -73,6 +75,8 @@ export default async function Home({
     "1qBXcfl8JGRgfSy2Iot4aeYbuWlqLCXjC",
     "1pziyW403F4p80SkeZ1HIIX7PWvxSUSsA",
   ];
+  const heroPhotos = bestPhotos.length >= 4 ? bestPhotos.slice(0, 6) : fallbackHeroIds.map((id) => drivePhoto(id, 1600));
+  const galleryPhotos = bestPhotos.length >= 6 ? bestPhotos.slice(0, 8) : null;
 
   return (
     <>
@@ -101,11 +105,11 @@ export default async function Home({
       {/* ── 1. Hero ── */}
       <section className="lux-hero">
         <div className="lux-hero-bg">
-          {heroPhotos.map((id, i) => (
+          {heroPhotos.map((url, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              key={id}
-              src={drivePhoto(id, 1600)}
+              key={i}
+              src={url}
               alt=""
               className="lux-hero-img"
               style={{ animationDelay: `${i * 6}s` }}
@@ -364,7 +368,7 @@ export default async function Home({
             <h2>A Glimpse of Your Stay</h2>
           </div>
           <div className="lux-gallery-grid">
-            {[
+            {(galleryPhotos ?? [
               "1VG31wyETnAhanJlnwjh17HJKssDEyN86",
               "1IRtoZbhiEJiamLMG1fVAhChKoIvpslhj",
               "1x5YXqMzeRkIo8vVEMW0SD4JWjzBeUavv",
@@ -373,11 +377,11 @@ export default async function Home({
               "1pziyW403F4p80SkeZ1HIIX7PWvxSUSsA",
               "1IP7j77477Wi_BmTv0U7rOXlyFw98ppu9",
               "1hIciOpX9KuSAOJ19XmbkGrE8rXp_KiJS",
-            ].map((id, i) => (
+            ].map((id) => drivePhoto(id, 800))).map((url, i) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                key={id}
-                src={drivePhoto(id, 800)}
+                key={i}
+                src={url}
                 alt="Serin Tagaytay suite"
                 className={`lux-gallery-img ${i === 0 ? "lux-gallery-wide" : ""} ${i === 3 ? "lux-gallery-tall" : ""}`}
                 loading="lazy"
