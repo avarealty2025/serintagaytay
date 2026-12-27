@@ -151,56 +151,63 @@ export default function PhotoAlbumPage() {
     });
   }
 
+  async function uploadOne(file: File, idx: number): Promise<Media | null> {
+    const isVideo = file.type.startsWith("video/");
+    const isImage = file.type.startsWith("image/");
+    if (!isVideo && !isImage) return null;
+
+    const uploadFile = isImage ? await compressImage(file) : file;
+    const form = new FormData();
+    form.append("file", uploadFile);
+
+    const res = await fetch(`/api/units/${unitId}/photos`, { method: "POST", body: form });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({ error: "Upload failed" }))).error);
+    const data = await res.json();
+    return {
+      id: `upload-${Date.now()}-${idx}`,
+      type: data.type || (isVideo ? "video" : "photo"),
+      storagePath: data.storagePath,
+      url: data.url,
+      thumb: data.thumb || "",
+      caption: "",
+      isCover: false,
+    };
+  }
+
   async function handleFiles(files: FileList | null) {
     if (!files || files.length === 0) return;
     setUploading(true);
     setStatus(null);
-    const newItems: Media[] = [];
-    const total = files.length;
+
+    const fileArr = Array.from(files);
+    const total = fileArr.length;
     let uploaded = 0;
     let failed = 0;
+    const newItems: Media[] = [];
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i]!;
-      const isVideo = file.type.startsWith("video/");
-      const isImage = file.type.startsWith("image/");
-      if (!isVideo && !isImage) continue;
+    setStatus(`Uploading ${total} file${total !== 1 ? "s" : ""}...`);
 
-      setStatus(`Uploading ${i + 1} of ${total}...`);
-
-      const uploadFile = isImage ? await compressImage(file) : file;
-
-      const form = new FormData();
-      form.append("file", uploadFile);
-
-      try {
-        const res = await fetch(`/api/units/${unitId}/photos`, {
-          method: "POST",
-          body: form,
-        });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({ error: "Upload failed" }));
+    const BATCH = 5;
+    for (let i = 0; i < fileArr.length; i += BATCH) {
+      const batch = fileArr.slice(i, i + BATCH);
+      const results = await Promise.allSettled(
+        batch.map((file, bi) => uploadOne(file, i + bi))
+      );
+      for (const r of results) {
+        if (r.status === "fulfilled" && r.value) {
+          uploaded++;
+          newItems.push(r.value);
+        } else if (r.status === "rejected") {
           failed++;
-          setStatus(`Failed ${file.name}: ${err.error}`);
-          continue;
         }
-        const data = await res.json();
-        uploaded++;
-        newItems.push({
-          id: `upload-${Date.now()}-${i}`,
-          type: data.type || (isVideo ? "video" : "photo"),
-          storagePath: data.storagePath,
-          url: data.url,
-          thumb: data.thumb || "",
-          caption: "",
-          isCover: media.length === 0 && newItems.length === 0 && !isVideo,
-        });
-      } catch {
-        failed++;
       }
+      setStatus(`Uploaded ${uploaded} of ${total}...`);
     }
 
     if (newItems.length > 0) {
+      if (media.length === 0 && newItems[0]!.type !== "video") {
+        newItems[0]!.isCover = true;
+      }
       const updated = [...media, ...newItems];
       setMedia(updated);
       await persistMedia(updated);
