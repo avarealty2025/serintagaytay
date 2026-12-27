@@ -699,6 +699,27 @@ export async function saveDbSettings(
 }
 
 // ---------------------------------------------------------------------------
+// Holidays (stored in settings as "holidays" key)
+// ---------------------------------------------------------------------------
+
+export async function getHolidays(): Promise<Set<string>> {
+  if (!isSupabaseConfigured) return new Set();
+  try {
+    const sb = getSupabaseAdmin();
+    const { data, error } = await sb
+      .from("settings")
+      .select("value")
+      .eq("key", "holidays")
+      .maybeSingle();
+    if (error || !data) return new Set();
+    const dates = data.value as string[];
+    return new Set(Array.isArray(dates) ? dates : []);
+  } catch {
+    return new Set();
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Unit Photos (stored in settings as unit_photos:{unitId})
 // ---------------------------------------------------------------------------
 

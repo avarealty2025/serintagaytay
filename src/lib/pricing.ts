@@ -80,6 +80,7 @@ export function quote(
   checkOut: DateStr,
   guests: number,
   overrides: readonly RateOverride[] = [],
+  holidays?: ReadonlySet<string>,
 ): PriceBreakdown {
   const nights = nightsBetween(checkIn, checkOut);
 
@@ -135,7 +136,7 @@ export function quote(
         ? { date, rate: o.rate, basis: "override" as const, overrideLabel: o.label }
         : { date, rate: o.rate, basis: "override" as const };
     }
-    return isWeekendNight(date)
+    return isWeekendNight(date, holidays)
       ? { date, rate: unit.weekendRate, basis: "weekend" as const }
       : { date, rate: unit.baseRate, basis: "base" as const };
   });

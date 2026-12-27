@@ -66,13 +66,13 @@ export function dayOfWeek(d: DateStr): number {
 /**
  * Whether a night is charged at the weekend rate.
  *
- * A "weekend night" is the night you sleep there, dated by its start. Friday
- * and Saturday nights are weekend; Sunday night is not, because the guest
- * leaves on Monday morning.
+ * Friday, Saturday, and Sunday nights use the weekend rate.
+ * Holiday dates (passed as a Set of "YYYY-MM-DD" strings) also use weekend rate.
  */
-export function isWeekendNight(d: DateStr): boolean {
+export function isWeekendNight(d: DateStr, holidays?: ReadonlySet<string>): boolean {
+  if (holidays?.has(d)) return true;
   const dow = dayOfWeek(d);
-  return dow === 5 || dow === 6;
+  return dow === 0 || dow === 5 || dow === 6;
 }
 
 /** Half-open overlap: `[aIn, aOut)` intersects `[bIn, bOut)`. */
