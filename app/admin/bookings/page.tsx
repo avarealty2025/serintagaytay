@@ -58,16 +58,17 @@ export default async function BookingsPage({
   const filterUnit = sp.unit || "";
   const search = (sp.q || "").toLowerCase();
   const showAll = sp.show === "all";
-  const showToday = sp.show === "today";
+  const filterCheckin = sp.checkin || "";
   const sortBy = sp.sort || "checkin";
   const sortDir = sp.dir === "desc" ? "desc" : "asc";
   const today = toDateStr(new Date());
 
   let filtered = bookings;
-  if (showToday) {
-    filtered = filtered.filter((b) => b.checkIn <= today && b.checkOut >= today);
-  } else if (!showAll) {
+  if (!showAll) {
     filtered = filtered.filter((b) => !GONE.has(b.status));
+  }
+  if (filterCheckin) {
+    filtered = filtered.filter((b) => b.checkIn === filterCheckin);
   }
   if (filterSource) {
     filtered = filtered.filter((b) => b.source === filterSource);
@@ -109,6 +110,7 @@ export default async function BookingsPage({
     if (search) params.set("q", search);
     if (filterSource) params.set("source", filterSource);
     if (filterUnit) params.set("unit", filterUnit);
+    if (filterCheckin) params.set("checkin", filterCheckin);
     if (showAll) params.set("show", "all");
     params.set("sort", col);
     params.set("dir", sortBy === col && sortDir === "asc" ? "desc" : "asc");
@@ -132,11 +134,8 @@ export default async function BookingsPage({
         <div>
           <h1 className="today">Bookings</h1>
           <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.25rem", fontSize: "0.8rem" }}>
-            <Link href="/admin/bookings" style={{ fontWeight: !showAll && !showToday ? 700 : 400, color: !showAll && !showToday ? "var(--accent)" : "var(--text-3)", textDecoration: "none" }}>
+            <Link href="/admin/bookings" style={{ fontWeight: showAll ? 400 : 700, color: showAll ? "var(--text-3)" : "var(--accent)", textDecoration: "none" }}>
               Active
-            </Link>
-            <Link href="/admin/bookings?show=today" style={{ fontWeight: showToday ? 700 : 400, color: showToday ? "var(--accent)" : "var(--text-3)", textDecoration: "none" }}>
-              Today
             </Link>
             <Link href="/admin/bookings/history" style={{ color: "var(--text-3)", textDecoration: "none" }}>
               History
@@ -188,9 +187,23 @@ export default async function BookingsPage({
               })}
             </select>
           </div>
+          <div className="field">
+            <label htmlFor="checkin">Check-in Date</label>
+            <input
+              type="date"
+              id="checkin"
+              name="checkin"
+              defaultValue={filterCheckin}
+            />
+          </div>
           <button className="btn" type="submit">
             Filter
           </button>
+          {filterCheckin && (
+            <Link href="/admin/bookings" style={{ fontSize: "0.75rem", color: "var(--accent)" }}>
+              Clear date
+            </Link>
+          )}
         </form>
       </div>
 
