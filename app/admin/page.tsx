@@ -57,6 +57,7 @@ export default async function Dashboard() {
   let totalNights = 0;
 
   const unitMonthRevenue = new Map<string, Map<string, number>>();
+  const unitMonthParking = new Map<string, Map<string, number>>();
 
   for (const b of bookings) {
     let nights = 0;
@@ -67,12 +68,21 @@ export default async function Dashboard() {
     }
     if (nights <= 0 || nights >= 28) continue;
     totalNights += nights;
+
+    const month = b.checkIn.slice(0, 7);
+
+    if (b.parkingFee > 0) {
+      const parkAmt = b.parkingFeeType === "per_night" ? b.parkingFee * nights : b.parkingFee;
+      if (!unitMonthParking.has(b.unitId)) unitMonthParking.set(b.unitId, new Map());
+      const pMap = unitMonthParking.get(b.unitId)!;
+      pMap.set(month, (pMap.get(month) ?? 0) + parkAmt);
+    }
+
     const unit = unitMap.get(b.unitId);
     if (!unit) continue;
     try {
       const p = quote(unit, b.checkIn, b.checkOut, b.guests || 2);
       if (!p.requiresManualQuote) {
-        const month = b.checkIn.slice(0, 7);
         if (!unitMonthRevenue.has(b.unitId)) {
           unitMonthRevenue.set(b.unitId, new Map());
         }
@@ -88,13 +98,20 @@ export default async function Dashboard() {
   }
   const sortedMonths = [...allMonths].sort().reverse();
 
-  const unitIdsWithRevenue = [...unitMonthRevenue.keys()].sort();
+  const allUnitIdsSet = new Set([...unitMonthRevenue.keys(), ...unitMonthParking.keys()]);
+  const unitIdsWithRevenue = [...allUnitIdsSet].sort();
 
   const totalAvailableNights = active.length * 92;
   const occupancyRate = totalAvailableNights > 0
     ? Math.round((totalNights / totalAvailableNights) * 100) : 0;
   const occupiedTonight = inHouse.length;
   const availableTonight = active.length - occupiedTonight;
+
+  const parkingTonight = inHouse.filter((b) => b.parkingSlot);
+
+  const parkingBookings = live
+    .filter((b) => b.parkingFee > 0 || b.parkingSlot)
+    .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
 
   const checkedOutToday = bookings.filter(
     (b) => b.checkOut === today && b.status === "checked_out",
@@ -139,6 +156,11 @@ export default async function Dashboard() {
           <p className="v">{inHouse.length}</p>
           <p className="s">staying tonight</p>
         </div>
+        <div className="tile">
+          <p className="k">Parking Tonight</p>
+          <p className="v">{parkingTonight.length}</p>
+          <p className="s">{parkingTonight.map((b) => b.parkingSlot).join(", ") || "none"}</p>
+        </div>
         <div className={overlaps.length ? "tile alert" : "tile"}>
           <p className="k">Conflicts</p>
           <p className="v">{overlaps.length}</p>
@@ -166,6 +188,7 @@ export default async function Dashboard() {
                     <p className="sub">
                       {b.unitId} &middot; {b.source ?? "unknown"} &middot;
                       {b.checkIn} to {b.checkOut}
+                      {b.parkingSlot && <> &middot; P: {b.parkingSlot}</>}
                     </p>
                   </span>
                 </div>
@@ -202,6 +225,7 @@ export default async function Dashboard() {
                     <p className="who">{b.guest || "(no name)"}</p>
                     <p className="sub">
                       {b.unitId} &middot; {b.source ?? "unknown"}
+                      {b.parkingSlot && <> &middot; P: {b.parkingSlot}</>}
                     </p>
                   </span>
                 </div>
@@ -240,6 +264,7 @@ export default async function Dashboard() {
                   <th>Check-in</th>
                   <th>Check-out</th>
                   <th>Source</th>
+                  <th>Parking</th>
                   <th>Balance</th>
                   <th></th>
                   <th></th>
@@ -261,6 +286,7 @@ export default async function Dashboard() {
                           {b.source ?? "unknown"}
                         </span>
                       </td>
+                      <td className="mono">{b.parkingSlot || "—"}</td>
                       <td>
                         <BalancePill gross={b.grossAmount} paid={b.amountPaid} />
                       </td>
@@ -298,6 +324,7 @@ export default async function Dashboard() {
                   <th>Check-in</th>
                   <th>Check-out</th>
                   <th>Source</th>
+                  <th>Parking</th>
                   <th>Balance</th>
                 </tr>
               </thead>
@@ -317,6 +344,7 @@ export default async function Dashboard() {
                           {b.source ?? "unknown"}
                         </span>
                       </td>
+                      <td className="mono">{b.parkingSlot || "—"}</td>
                       <td>
                         <BalancePill gross={b.grossAmount} paid={b.amountPaid} />
                       </td>
@@ -324,6 +352,62 @@ export default async function Dashboard() {
                   );
                 })}
               </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {parkingBookings.length > 0 && (
+        <div className="panel">
+          <h2>
+            Parking Statement <span className="hint">{parkingBookings.length} bookings with parking</span>
+          </h2>
+          <div className="tbl-scroll">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Unit</th>
+                  <th>Guest</th>
+                  <th>Check-in</th>
+                  <th>Check-out</th>
+                  <th className="tar">Nights</th>
+                  <th>Slot</th>
+                  <th className="tar">Rate</th>
+                  <th className="tar">Total Parking</th>
+                </tr>
+              </thead>
+              <tbody>
+                {parkingBookings.map((b) => {
+                  const u = unitMap.get(b.unitId);
+                  let nights = 0;
+                  try { nights = nightsBetween(b.checkIn, b.checkOut); } catch { /* skip */ }
+                  const parkTotal = b.parkingFeeType === "per_night" ? b.parkingFee * nights : b.parkingFee;
+                  return (
+                    <tr key={b.id}>
+                      <td className="mono">{u ? `${u.tower}-${u.code}` : b.unitId}</td>
+                      <td>{b.guest || "(no name)"}</td>
+                      <td className="mono">{b.checkIn}</td>
+                      <td className="mono">{b.checkOut}</td>
+                      <td className="tar mono">{nights}</td>
+                      <td className="mono">{b.parkingSlot || "—"}</td>
+                      <td className="tar mono">{formatPHP(b.parkingFee)}{b.parkingFeeType === "per_night" ? "/night" : " flat"}</td>
+                      <td className="tar mono" style={{ fontWeight: 600 }}>{formatPHP(parkTotal)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr style={{ fontWeight: 700 }}>
+                  <td colSpan={7}>Total Parking Revenue</td>
+                  <td className="tar mono">
+                    {formatPHP(parkingBookings.reduce((sum, b) => {
+                      let nights = 0;
+                      try { nights = nightsBetween(b.checkIn, b.checkOut); } catch { /* skip */ }
+                      return sum + (b.parkingFeeType === "per_night" ? b.parkingFee * nights : b.parkingFee);
+                    }, 0))}
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </div>
@@ -395,15 +479,21 @@ export default async function Dashboard() {
               <tbody>
                 {unitIdsWithRevenue.map((uid) => {
                   const u = unitMap.get(uid);
-                  const monthMap = unitMonthRevenue.get(uid)!;
+                  const monthMap = unitMonthRevenue.get(uid);
+                  const parkMap = unitMonthParking.get(uid);
                   return (
                     <tr key={uid}>
                       <td className="mono">{u ? `${u.tower}-${u.code}` : uid}</td>
-                      {sortedMonths.map((m) => (
-                        <td key={m} className="tar mono">
-                          {monthMap.has(m) ? formatPHP(monthMap.get(m)!) : "—"}
-                        </td>
-                      ))}
+                      {sortedMonths.map((m) => {
+                        const room = monthMap?.get(m) ?? 0;
+                        const park = parkMap?.get(m) ?? 0;
+                        const total = room + park;
+                        return (
+                          <td key={m} className="tar mono" title={park > 0 ? `Room: ${formatPHP(room)} + Parking: ${formatPHP(park)}` : ""}>
+                            {total > 0 ? formatPHP(total) : "—"}
+                          </td>
+                        );
+                      })}
                     </tr>
                   );
                 })}
@@ -415,7 +505,7 @@ export default async function Dashboard() {
 
       <p className="foot">
         Reading {bookings.length} bookings.
-        {" "}Revenue is estimated from unit rates.
+        {" "}Revenue is estimated from unit rates + parking fees.
         {" "}<Link href="/admin/bookings/history" style={{ color: "var(--accent)", fontSize: "0.8rem" }}>View History</Link>
       </p>
     </>
