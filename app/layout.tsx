@@ -1,25 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, Inter } from "next/font/google";
 import "./globals.css";
 import { MessengerBtn } from "./_components/messenger-btn.tsx";
 import { SWRegister } from "./_components/sw-register.tsx";
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-  weight: ["400", "500", "600", "700"],
-  fallback: ["Georgia", "serif"],
-  adjustFontFallback: false,
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-  fallback: ["system-ui", "sans-serif"],
-  adjustFontFallback: false,
-});
 
 export const viewport: Viewport = {
   themeColor: "#2f5a1e",
@@ -80,7 +62,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
+    <html lang="en">
       <body>
         {children}
         <MessengerBtn />
