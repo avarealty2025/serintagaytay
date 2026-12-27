@@ -93,15 +93,16 @@ export default async function UnitsPage() {
         <div className="panel" style={{ marginTop: "2rem" }}>
           <h2>Inactive Units <span className="hint">{inactive.length}</span></h2>
           {inactive.map((u) => (
-            <div className="row" key={u.id}>
-              <span className="stripe" />
-              <span>
+            <Link href={`/admin/units/${u.id}`} key={u.id} className="row" style={{ textDecoration: "none", color: "inherit" }}>
+              <span className="stripe" style={{ background: "var(--warn)" }} />
+              <span style={{ flex: 1 }}>
                 <p className="who">
                   {u.tower}-{u.code} {u.buildingId === "west" ? "West" : "East"}
                 </p>
                 <p className="sub">{TYPE_LABEL[u.type] || u.type} {u.name ? `(${u.name})` : ""}</p>
               </span>
-            </div>
+              <span style={{ fontSize: "0.78rem", color: "var(--text-3)" }}>Edit &rarr;</span>
+            </Link>
           ))}
         </div>
       )}

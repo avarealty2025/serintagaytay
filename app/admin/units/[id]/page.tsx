@@ -67,6 +67,7 @@ export default function UnitEditPage() {
   const [unitView, setUnitView] = useState("");
   const [checkinInstructions, setCheckinInstructions] = useState("");
   const [icalUrl, setIcalUrl] = useState("");
+  const [active, setActive] = useState(true);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -102,6 +103,7 @@ export default function UnitEditPage() {
         if (data.type) setUnitType(data.type);
         if (data.view) setUnitView(data.view);
         if (data.checkinInstructions) setCheckinInstructions(data.checkinInstructions);
+        if (data.active !== undefined) setActive(data.active);
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
@@ -183,6 +185,50 @@ export default function UnitEditPage() {
     }
   }
 
+  async function handleToggleActive() {
+    const newActive = !active;
+    const action = newActive ? "activate" : "deactivate";
+    if (!confirm(`Are you sure you want to ${action} this unit?`)) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/units/${unitId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: newActive }),
+      });
+      if (res.ok) {
+        setActive(newActive);
+        setSaved(true);
+        setTimeout(() => setSaved(false), 3000);
+      } else {
+        alert("Failed to update unit status");
+      }
+    } catch {
+      alert("Failed to update. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!confirm("Are you sure you want to DELETE this unit? This will remove it from all views. Existing bookings will be preserved.")) return;
+    if (!confirm("This cannot be undone easily. Are you absolutely sure?")) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/units/${unitId}`, { method: "DELETE" });
+      if (res.ok) {
+        window.location.href = "/admin/units";
+      } else {
+        const data = await res.json();
+        alert(data.error || "Failed to delete unit");
+      }
+    } catch {
+      alert("Failed to delete. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function toggleAmenity(a: string) {
     setAmenities((prev) =>
       prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a],
@@ -217,6 +263,12 @@ export default function UnitEditPage() {
           </Link>
         </div>
       </div>
+
+      {!active && (
+        <div className="notice" style={{ borderLeftColor: "var(--warn)", background: "color-mix(in srgb, var(--warn) 12%, transparent)" }}>
+          <strong>Inactive.</strong> This unit is not visible on the public site and cannot be booked.
+        </div>
+      )}
 
       {saved && (
         <div className="notice" style={{ borderLeftColor: "var(--good)", background: "color-mix(in srgb, var(--good) 12%, transparent)" }}>
@@ -623,6 +675,36 @@ export default function UnitEditPage() {
               >
                 {saving ? "Saving..." : "Save Changes"}
               </button>
+
+              <div className="sep" />
+
+              <button
+                className="btn-outline"
+                style={{ width: "100%", color: active ? "var(--warn)" : "var(--good)", borderColor: active ? "var(--warn)" : "var(--good)" }}
+                onClick={handleToggleActive}
+                type="button"
+                disabled={saving}
+              >
+                {active ? "Deactivate Unit" : "Activate Unit"}
+              </button>
+              <p style={{ margin: "0.25rem 0 0.75rem", fontSize: "0.72rem", color: "var(--text-3)", textAlign: "center" }}>
+                {active
+                  ? "Deactivating hides this unit from the public site. Data is preserved."
+                  : "Activating makes this unit visible and bookable again."}
+              </p>
+
+              <button
+                className="btn-outline"
+                style={{ width: "100%", color: "var(--crit)", borderColor: "var(--crit)" }}
+                onClick={handleDelete}
+                type="button"
+                disabled={saving}
+              >
+                Delete Unit
+              </button>
+              <p style={{ margin: "0.25rem 0 0", fontSize: "0.72rem", color: "var(--text-3)", textAlign: "center" }}>
+                Permanently removes this unit. Existing bookings are preserved.
+              </p>
             </div>
           </div>
         </div>

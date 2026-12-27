@@ -134,3 +134,55 @@ export async function PUT(
   clearUnitsCache();
   return NextResponse.json({ ok: true });
 }
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const session = req.cookies.get("serin_admin")?.value;
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!isSupabaseConfigured) {
+    return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
+  }
+
+  const { id: appId } = await params;
+  const sb = getSupabaseAdmin();
+
+  const { data: allUnits } = await sb
+    .from("units")
+    .select("id, tower, code, buildings!inner(name)")
+    .is("deleted_at", null);
+
+  let dbId: string | null = null;
+  if (allUnits) {
+    for (const row of allUnits) {
+      const bRaw = row.buildings as unknown as { name: string } | { name: string }[];
+      const bName = Array.isArray(bRaw) ? bRaw[0]!.name : bRaw.name;
+      const slug = bName.replace("Serin ", "").toLowerCase();
+      const rowAppId = `${slug}-${row.tower}-${row.code}`;
+      if (rowAppId === appId) {
+        dbId = row.id;
+        break;
+      }
+    }
+  }
+
+  if (!dbId) {
+    return NextResponse.json({ error: `Unit ${appId} not found` }, { status: 404 });
+  }
+
+  const { error } = await sb
+    .from("units")
+    .update({ deleted_at: new Date().toISOString(), active: false })
+    .eq("id", dbId);
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  clearUnitIdCache();
+  clearUnitsCache();
+  return NextResponse.json({ ok: true });
+}
