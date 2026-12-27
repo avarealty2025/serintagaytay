@@ -125,7 +125,7 @@ export default async function BookingsPage({
   const unitMap = new Map(UNITS.map((u) => [u.id, u]));
 
   const sources = [...new Set(bookings.map((b) => b.source).filter(Boolean))];
-  const unitIds = [...new Set(bookings.map((b) => b.unitId))].sort();
+  const unitIds = UNITS.filter((u) => u.active).map((u) => u.id).sort();
 
   return (
     <PermGuard perm="bookings.view">
