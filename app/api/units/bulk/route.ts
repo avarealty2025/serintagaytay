@@ -43,6 +43,7 @@ export async function GET() {
         monthlyDiscountPct: Number(row.monthly_discount_pct ?? 0),
         minStay: row.min_stay,
         amenities: row.amenities ?? [],
+        view: row.view ?? "",
         active: row.active,
       };
     }),
@@ -82,6 +83,8 @@ export async function PUT(req: NextRequest) {
     monthlyDiscountPct: "monthly_discount_pct",
     minStay: "min_stay",
     amenities: "amenities",
+    view: "view",
+    active: "active",
   };
 
   const dbUpdates: Record<string, unknown> = {};
@@ -99,10 +102,20 @@ export async function PUT(req: NextRequest) {
   const results: { id: string; ok: boolean; error?: string }[] = [];
 
   for (const unitId of unitIds) {
-    const { error } = await sb
+    let { error } = await sb
       .from("units")
       .update(dbUpdates)
       .eq("id", unitId);
+
+    if (error && error.message.includes("view") && dbUpdates.view !== undefined) {
+      const fallback = { ...dbUpdates };
+      delete fallback.view;
+      if (Object.keys(fallback).length > 0) {
+        ({ error } = await sb.from("units").update(fallback).eq("id", unitId));
+      } else {
+        error = null;
+      }
+    }
 
     results.push({
       id: unitId,

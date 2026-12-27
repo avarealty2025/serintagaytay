@@ -43,12 +43,14 @@ interface BulkUnit {
   monthlyDiscountPct: number;
   minStay: number;
   amenities: string[];
+  view: string;
   active: boolean;
 }
 
 type EditField = "baseRate" | "weekendRate" | "cleaningFee" | "extraGuestFee"
   | "parkingFee" | "earlyCheckinFee" | "lateCheckoutFee"
-  | "weeklyDiscountPct" | "monthlyDiscountPct" | "minStay" | "amenities";
+  | "weeklyDiscountPct" | "monthlyDiscountPct" | "minStay" | "amenities"
+  | "view" | "active";
 
 const FIELD_LABELS: Record<EditField, string> = {
   baseRate: "Weekday Rate",
@@ -62,6 +64,8 @@ const FIELD_LABELS: Record<EditField, string> = {
   monthlyDiscountPct: "Monthly Discount %",
   minStay: "Min Stay (nights)",
   amenities: "Amenities",
+  view: "View",
+  active: "Active / Inactive",
 };
 
 export default function BulkEditPage() {
@@ -152,6 +156,10 @@ export default function BulkEditPage() {
         setSaving(false);
         return;
       }
+    } else if (editField === "active") {
+      updates = { active: editValue === "true" };
+    } else if (editField === "view") {
+      updates = { view: editValue };
     } else {
       const val = Number(editValue);
       if (isNaN(val) || val < 0) {
@@ -248,6 +256,8 @@ export default function BulkEditPage() {
                 <th className="tar">Extra Guest</th>
                 <th className="tar">Parking</th>
                 <th className="tar">Min Stay</th>
+                <th>View</th>
+                <th>Status</th>
                 <th>Amenities</th>
               </tr>
             </thead>
@@ -282,6 +292,14 @@ export default function BulkEditPage() {
                     <td className="tar mono">{formatPHP(u.extraGuestFee)}</td>
                     <td className="tar mono">{formatPHP(u.parkingFee)}</td>
                     <td className="tar">{u.minStay}</td>
+                    <td style={{ fontSize: "0.75rem", color: "var(--text-3)", maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {u.view || "—"}
+                    </td>
+                    <td>
+                      <span className={`status-pill ${u.active ? "ok" : "warn"}`} style={{ fontSize: "0.7rem" }}>
+                        {u.active ? "Active" : "Inactive"}
+                      </span>
+                    </td>
                     <td style={{ fontSize: "0.72rem", color: "var(--text-3)", maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {u.amenities.length ? u.amenities.join(", ") : "—"}
                     </td>
@@ -339,6 +357,30 @@ export default function BulkEditPage() {
                     <option value="remove">Remove amenities</option>
                   </select>
                 </div>
+              ) : editField === "active" ? (
+                <div className="field">
+                  <label htmlFor="editValue">Set Status</label>
+                  <select
+                    id="editValue"
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                  >
+                    <option value="">— Select —</option>
+                    <option value="false">Inactive (unlisted, hidden from public)</option>
+                    <option value="true">Active (visible and bookable)</option>
+                  </select>
+                </div>
+              ) : editField === "view" ? (
+                <div className="field">
+                  <label htmlFor="editValue">View Description</label>
+                  <input
+                    type="text"
+                    id="editValue"
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    placeholder="e.g. Taal Caldera View, Ridge Side, Garden View"
+                  />
+                </div>
               ) : (
                 <div className="field">
                   <label htmlFor="editValue">New Value</label>
@@ -392,7 +434,7 @@ export default function BulkEditPage() {
             <button
               className="btn"
               onClick={handleBulkUpdate}
-              disabled={saving || (editField !== "amenities" && !editValue)}
+              disabled={saving || (editField === "amenities" ? false : editField === "view" ? false : !editValue)}
             >
               {saving
                 ? "Updating..."
