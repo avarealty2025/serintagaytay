@@ -71,6 +71,9 @@ export default function ChannelsPage() {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; skipped: number; errors: string[] } | null>(null);
 
+  const [blocking, setBlocking] = useState(false);
+  const [blockResult, setBlockResult] = useState<{ blocked: number; skipped: number; errors: string[] } | null>(null);
+
   useEffect(() => {
     fetch("/api/channels")
       .then((r) => r.json())
@@ -176,6 +179,21 @@ export default function ChannelsPage() {
     }
   }
 
+  async function handleSyncBlock() {
+    setBlocking(true);
+    setBlockResult(null);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/channels/sync-block", { method: "POST" });
+      const data = await res.json();
+      setBlockResult(data);
+    } catch {
+      setStatus("Sync & Block failed");
+    } finally {
+      setBlocking(false);
+    }
+  }
+
   function updateEvent(idx: number, patch: Partial<EditableEvent>) {
     setPreviewEvents((prev) => prev ? prev.map((e, i) => i === idx ? { ...e, ...patch } : e) : prev);
   }
@@ -214,6 +232,15 @@ export default function ChannelsPage() {
             </span>
           )}
           <button
+            className="btn"
+            onClick={handleSyncBlock}
+            disabled={blocking || totalConfigured === 0}
+            type="button"
+            style={{ background: "var(--crit)" }}
+          >
+            {blocking ? "Blocking..." : "Sync & Block All"}
+          </button>
+          <button
             className="btn-outline"
             onClick={handlePreview}
             disabled={previewing || totalConfigured === 0}
@@ -226,6 +253,17 @@ export default function ChannelsPage() {
           </button>
         </div>
       </div>
+
+      {blockResult && (
+        <div className="notice" style={{ borderLeftColor: "var(--good)", background: "color-mix(in srgb, var(--good) 12%, transparent)", marginBottom: "1rem" }}>
+          <strong>Sync & Block complete:</strong> {blockResult.blocked} blocked, {blockResult.skipped} skipped
+          {blockResult.errors.length > 0 && (
+            <ul style={{ margin: "0.5rem 0 0", paddingLeft: "1.25rem", fontSize: "0.85rem", color: "var(--crit)" }}>
+              {blockResult.errors.map((e, i) => <li key={i}>{e}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
 
       {importResult && (
         <div className="notice" style={{ borderLeftColor: "var(--good)", background: "color-mix(in srgb, var(--good) 12%, transparent)", marginBottom: "1rem" }}>
