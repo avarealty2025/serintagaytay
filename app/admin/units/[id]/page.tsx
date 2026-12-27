@@ -68,6 +68,7 @@ export default function UnitEditPage() {
   const [checkinInstructions, setCheckinInstructions] = useState("");
   const [icalUrl, setIcalUrl] = useState("");
   const [active, setActive] = useState(true);
+  const [photoCount, setPhotoCount] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -116,6 +117,11 @@ export default function UnitEditPage() {
         }
       })
       .catch(() => {});
+
+    fetch(`/api/units/${unitId}/photos`)
+      .then((r) => r.json())
+      .then((data: unknown[]) => setPhotoCount(data.length))
+      .catch(() => setPhotoCount(0));
   }, [unitId]);
 
   if (loading) {
@@ -257,9 +263,9 @@ export default function UnitEditPage() {
           </Link>
           <Link
             href={`/admin/units/${unitId}/photos`}
-            className="btn-outline btn-sm"
+            className={photoCount === 0 ? "btn btn-sm" : "btn-outline btn-sm"}
           >
-            Photos
+            {photoCount === 0 ? "+ Add Photos" : `Photos${photoCount ? ` (${photoCount})` : ""}`}
           </Link>
         </div>
       </div>
@@ -267,6 +273,16 @@ export default function UnitEditPage() {
       {!active && (
         <div className="notice" style={{ borderLeftColor: "var(--warn)", background: "color-mix(in srgb, var(--warn) 12%, transparent)" }}>
           <strong>Inactive.</strong> This unit is not visible on the public site and cannot be booked.
+        </div>
+      )}
+
+      {photoCount === 0 && (
+        <div className="notice" style={{ borderLeftColor: "var(--accent)", background: "color-mix(in srgb, var(--accent) 10%, transparent)" }}>
+          <strong>No photos yet.</strong>{" "}
+          <Link href={`/admin/units/${unitId}/photos`} style={{ color: "var(--accent)", fontWeight: 600 }}>
+            Add photos
+          </Link>{" "}
+          so this unit shows up properly on the public site.
         </div>
       )}
 

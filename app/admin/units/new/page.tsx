@@ -62,7 +62,7 @@ export default function NewUnitPage() {
         setError(data.error || "Failed to create unit");
         return;
       }
-      router.push("/admin/units");
+      router.push(`/admin/units/${data.unit.id}`);
     } catch {
       setError("Connection error");
     } finally {
