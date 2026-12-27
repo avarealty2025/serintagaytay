@@ -9,12 +9,16 @@ const playfair = Playfair_Display({
   variable: "--font-display",
   display: "swap",
   weight: ["400", "500", "600", "700"],
+  fallback: ["Georgia", "serif"],
+  adjustFontFallback: false,
 });
 
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
+  fallback: ["system-ui", "sans-serif"],
+  adjustFontFallback: false,
 });
 
 export const viewport: Viewport = {
