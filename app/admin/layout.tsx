@@ -4,6 +4,7 @@ import { NotificationBell } from "./_my-tasks.tsx";
 import { AiAssistant } from "./_ai-assistant.tsx";
 import { MeProvider } from "./_perm-guard.tsx";
 import { UnitsProvider } from "./_units-context.tsx";
+import { AutoSync } from "./_auto-sync.tsx";
 
 export default function AdminLayout({
   children,
@@ -31,6 +32,7 @@ export default function AdminLayout({
           {children}
         </main>
         <AiAssistant />
+        <AutoSync />
       </div>
     </UnitsProvider>
     </MeProvider>
