@@ -9,6 +9,7 @@ import { StatusBtn } from "./_status-btn.tsx";
 import { ParkingSlot } from "./_parking-slot.tsx";
 import { InlineEdit, InlineSelect } from "./_inline-edit.tsx";
 import { BookingAmounts } from "./_booking-amounts.tsx";
+import { ProofViewer } from "./_proof-viewer.tsx";
 import { PermGuard } from "../_perm-guard.tsx";
 
 export const dynamic = "force-dynamic";
@@ -310,11 +311,7 @@ export default async function BookingsPage({
                       })()}
                     </td>
                     <td>
-                      {b.proofPath ? (
-                        <span style={{ color: "var(--good)", fontWeight: 600, fontSize: "0.75rem" }}>Uploaded</span>
-                      ) : (
-                        <span style={{ color: "var(--text-3)", fontSize: "0.75rem" }}>None</span>
-                      )}
+                      <ProofViewer proofPath={b.proofPath} />
                     </td>
                     <td>
                       <InlineEdit bookingId={b.id} field="notes" value={b.notes || ""} placeholder="Add notes..." width="8rem" />
